@@ -16,6 +16,12 @@ Springboot applikation. som är själva producentapplikationen
 Springboot applikation. En mocktjänst av TAK services, används vi lokala tester av kat-application.
 - kat-soapui-test
 Ett soapui projekt som används för att köra tester mot kat-application.
+
+## Bygga projektet
+
+Projektet kräver JDK 25. Använd samma JDK för Maven och projektet i IntelliJ.
+Bygg från projektroten med `mvn clean install`. Lomboks annoteringsprocessor är
+konfigurerad i Maven och måste även vara aktiverad vid bygge direkt i IntelliJ.
     
 ### Köra lokala tester:
  - Starta kat-tak-mock som springbootapplikation.
@@ -54,6 +60,5 @@ Se application.properties i kat-tak-mock projektet för aktuella default instäl
 # Path to mocked services 
 tak.mock.localWsHost=http://localhost:8882/takmockservice
 ```
-
 
 
