@@ -15,6 +15,7 @@ import static se.skltp.tak.mock.ws.utils.TestTakDataDefines.SENDER_3;
 import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.AN_HOUR_AGO;
 import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.IN_ONE_HOUR;
 import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.createFilterInfo;
+import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.createRouting;
 import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.getRelativeDate;
 import static se.skltp.tak.mock.ws.utils.VagvalSchemasTestUtil.createAuthorization;
 
@@ -28,12 +29,14 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import se.rivta.infrastructure.itintegration.registry.getlogicaladdresseesbyservicecontractresponder.v2.LogicalAddresseeRecordType;
+import se.skltp.tak.config.KatProperties;
 import se.skltp.tak.mock.ws.utils.TestTakDataDefines;
 import se.skltp.tak.mock.ws.utils.VagvalSchemasTestListsUtil;
 import se.skltp.tak.vagvalsinfo.wsdl.v2.AnropsBehorighetsInfoType;
 import se.skltp.takcache.BehorigheterCache;
 import se.skltp.takcache.TakCache;
 import se.skltp.takcache.TakCacheLog;
+import se.skltp.takcache.VagvalCache;
 
 @ExtendWith(MockitoExtension.class)
 class TakCacheServiceImplTest {
@@ -44,10 +47,12 @@ class TakCacheServiceImplTest {
   BehorigheterCache behorigheterCache;
 
   TakCacheServiceImpl takCacheService;
+  KatProperties katProperties;
 
   @BeforeEach
   void init(){
-    takCacheService = new TakCacheServiceImpl(takCache);
+    katProperties = new KatProperties();
+    takCacheService = new TakCacheServiceImpl(takCache, katProperties);
   }
 
   @Test
@@ -154,6 +159,75 @@ class TakCacheServiceImplTest {
 
     List<LogicalAddresseeRecordType> addresses = takCacheService.getLogicalAddressesByServiceContractAndConsumer(NAMNRYMD_1, SENDER_3);
     assertTrue(addresses.isEmpty());
+  }
+
+  @Test
+  void standardAuthorizationShouldIncludeOnlyCurrentlyValidVirtualizations() {
+    katProperties.getStandardAuthorization().setIncludeAll(true);
+    stubAuthorizationData(List.of(createAuthorization(SENDER_1, NAMNRYMD_1, "*")));
+    VagvalCache vagvalCache = Mockito.mock(VagvalCache.class);
+    Mockito.when(takCache.getVagvalCache()).thenReturn(vagvalCache);
+    Mockito.when(vagvalCache.getVirtualiseringsInfos()).thenReturn(List.of(
+        createRouting("address", "profile", NAMNRYMD_1, "valid", getRelativeDate(AN_HOUR_AGO), getRelativeDate(IN_ONE_HOUR)),
+        createRouting("address", "profile", NAMNRYMD_2, "other-contract", getRelativeDate(AN_HOUR_AGO), getRelativeDate(IN_ONE_HOUR)),
+        createRouting("address", "profile", NAMNRYMD_1, "expired", getRelativeDate(AN_HOUR_AGO), getRelativeDate(AN_HOUR_AGO)),
+        createRouting("address", "profile", NAMNRYMD_1, "future", getRelativeDate(IN_ONE_HOUR), getRelativeDate(IN_ONE_HOUR))));
+
+    List<LogicalAddresseeRecordType> addresses = takCacheService.getLogicalAddressesByServiceContractAndConsumer(NAMNRYMD_1, SENDER_1);
+
+    assertEquals(1, addresses.size());
+    assertEquals("valid", addresses.get(0).getLogicalAddress());
+  }
+
+  @Test
+  void standardAuthorizationShouldOnlyExpandWhenEnabledForContract() {
+    stubAuthorizationData(List.of(
+        createAuthorization(SENDER_1, NAMNRYMD_1, "*"),
+        createAuthorization(SENDER_1, NAMNRYMD_2, "*")));
+    VagvalCache vagvalCache = Mockito.mock(VagvalCache.class);
+    Mockito.when(takCache.getVagvalCache()).thenReturn(vagvalCache);
+    Mockito.when(vagvalCache.getVirtualiseringsInfos()).thenReturn(List.of(
+        createRouting("address", "profile", NAMNRYMD_1, "receiver-1"),
+        createRouting("address", "profile", NAMNRYMD_2, "receiver-2")));
+
+    assertEquals("*", logicalAddress(NAMNRYMD_1));
+    katProperties.getStandardAuthorization().setIncludeContracts(Set.of(NAMNRYMD_1));
+    assertEquals("receiver-1", logicalAddress(NAMNRYMD_1));
+    assertEquals("*", logicalAddress(NAMNRYMD_2));
+
+    katProperties.getStandardAuthorization().setIncludeContracts(Set.of());
+    katProperties.getStandardAuthorization().setIncludeAll(true);
+    assertEquals("receiver-1", logicalAddress(NAMNRYMD_1));
+    assertEquals("receiver-2", logicalAddress(NAMNRYMD_2));
+    katProperties.getStandardAuthorization().setExcludeContracts(Set.of(NAMNRYMD_1));
+    assertEquals("*", logicalAddress(NAMNRYMD_1));
+    assertEquals("receiver-2", logicalAddress(NAMNRYMD_2));
+  }
+
+  @Test
+  void disabledStandardAuthorizationShouldNotAccessVirtualizations() {
+    stubAuthorizationData(List.of(createAuthorization(SENDER_1, NAMNRYMD_1, "*")));
+
+    assertEquals("*", logicalAddress(NAMNRYMD_1));
+    Mockito.verify(takCache, Mockito.never()).getVagvalCache();
+  }
+
+  @Test
+  void expiredOrOtherConsumersStandardAuthorizationShouldNotTriggerExpansion() {
+    katProperties.getStandardAuthorization().setIncludeAll(true);
+    stubAuthorizationData(List.of(
+        createAuthorization(SENDER_1, NAMNRYMD_1, "*", getRelativeDate(AN_HOUR_AGO), getRelativeDate(AN_HOUR_AGO)),
+        createAuthorization(SENDER_2, NAMNRYMD_1, "*"),
+        createAuthorization(SENDER_1, NAMNRYMD_1, RECEIVER_1)));
+
+    assertEquals(RECEIVER_1, logicalAddress(NAMNRYMD_1));
+    Mockito.verify(takCache, Mockito.never()).getVagvalCache();
+  }
+
+  private String logicalAddress(String contract) {
+    List<LogicalAddresseeRecordType> addresses = takCacheService.getLogicalAddressesByServiceContractAndConsumer(contract, SENDER_1);
+    assertEquals(1, addresses.size());
+    return addresses.get(0).getLogicalAddress();
   }
 
   @Test

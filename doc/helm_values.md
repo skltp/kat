@@ -114,6 +114,11 @@ KAT application-specific settings — SOAP endpoint sub-paths and REST endpoints
 | `kat.getSupportedServiceContractsV2Path`         | Sub-path (relative to `cxf.path`) for the `GetSupportedServiceContracts/v2` SOAP endpoint.                   |
 | `kat.getLogicalAddresseesByServiceContractV2Path`| Sub-path (relative to `cxf.path`) for the `GetLogicalAddresseesByServiceContract/v2` SOAP endpoint.          |
 | `kat.resetcachePath`                             | Path for the REST cache-reset endpoint. Maps to `KAT_RESETCACHE_PATH`.                                      |
+| `kat.standardAuthorization.includeAll`           | Expand standard authorizations for all contracts except `excludeContracts`; defaults to `false`.          |
+| `kat.standardAuthorization.includeContracts`     | Contracts to expand when `includeAll` is `false`; defaults to an empty list.                              |
+| `kat.standardAuthorization.excludeContracts`     | Contracts to exclude when `includeAll` is `true`; defaults to an empty list.                              |
+
+Only the list applicable to the selected mode may be non-empty.
 
 ---
 
@@ -203,4 +208,3 @@ Kubernetes health probes for the KAT container.
 - [AGENTS.md](../AGENTS.md) — Project overview, architecture, build instructions, and conventions.
 - `helm/templates/kat-configmap-default.yaml` — ConfigMap template that consumes these values.
 - `helm/templates/deployment.yaml` — Deployment template referencing probes, resources, and environment.
-

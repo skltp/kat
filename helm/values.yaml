@@ -54,6 +54,10 @@ kat:
   getSupportedServiceContractsV2Path: /GetSupportedServiceContracts/v2
   getLogicalAddresseesByServiceContractV2Path: /GetLogicalAddresseesByServiceContract/v2
   resetcachePath: /kat/resetcache
+  standardAuthorization:
+    includeAll: false
+    includeContracts: []
+    excludeContracts: []
 
 takcache:
   useBehorighetCache: "true"

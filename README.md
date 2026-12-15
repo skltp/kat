@@ -9,6 +9,27 @@ https://github.com/skltp/takcache
 Cachen uppdateras vid uppstart samt vid anrop till resetCache REST tjänsten, se konfigurering nedan. 
 Cachen används sedan för att ge svar på ovan nämnda tjänstekontrakt.
 
+För `GetLogicalAddresseesByServiceContract` kan en giltig standardbehörighet med
+logisk adress `*` lösas ut till giltiga logiska adresser från virtualiseringar
+för samma tjänstekontrakt. Funktionen är avstängd som standard, vilket innebär
+att `*` returneras oförändrad. När funktionen är på ersätts `*` med adresserna;
+en virtualisering ersätter en eventuell behörighetspost för samma adress utan filter.
+
+Styr funktionen med `kat.standard-authorization.include-all` (standard `false`).
+Med `false` aktiverar `kat.standard-authorization.include-contracts` funktionen
+för angivna kontrakt. Med `true` kan `kat.standard-authorization.exclude-contracts`
+undanta kontrakt. Listorna är kommaseparerade kontraktsnamnrymder; endast listan
+som motsvarar det valda läget får anges. Motstridig konfiguration stoppar uppstarten.
+
+```properties
+# Lös bara ut standardbehörighet för dessa kontrakt
+kat.standard-authorization.include-all=false
+kat.standard-authorization.include-contracts=urn:example:contract:1,urn:example:contract:2
+```
+
+För att i stället lösa ut alla utom vissa kontrakt, sätt `include-all=true` och
+ange undantagen i `kat.standard-authorization.exclude-contracts`.
+
 Projektet består av tre delar:
 - kat-application
 Springboot applikation. som är själva producentapplikationen
@@ -63,4 +84,3 @@ Se application.properties i kat-tak-mock projektet för aktuella default instäl
 # Path to mocked services 
 tak.mock.localWsHost=http://localhost:8882/takmockservice
 ```
-
