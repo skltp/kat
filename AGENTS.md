@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-KAT is a Spring Boot 3.4 / Java 17 SOAP web service producer within the Swedish SKLTP (Tjänsteplattformen) ecosystem. It serves two RIV-TA service contracts:
+KAT is a Spring Boot 3.5 / Java 25 SOAP web service producer within the Swedish SKLTP (Tjänsteplattformen) ecosystem. It serves two RIV-TA service contracts:
 
 - `GetSupportedServiceContracts/v2`
 - `GetLogicalAddresseesByServiceContract/v2`
@@ -88,7 +88,7 @@ The `kat-tak-mock` module is also a `<scope>test</scope>` dependency of `kat-app
 
 ## Deployment (Kubernetes)
 
-- Docker image: `eclipse-temurin:17-jre-alpine`, non-root user, deployed via Helm.
+- Docker image: Alpine with a jlink-generated Java 25 runtime, non-root user, deployed via Helm.
 - Container ports: `8082` (service), `8089` (actuators).
 - ConfigMaps supply Spring properties as env vars (`SERVER_PORT`, `TAKCACHE_ENDPOINT_ADDRESS`, etc.).
 - Readiness depends on TAK cache being populated (custom health indicator).

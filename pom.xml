@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>3.5.14</version>
+    <version>4.2.0</version>
     <relativePath /> <!-- lookup parent from repository -->
   </parent>
 
@@ -36,18 +36,17 @@
     <!-- TODO: REGULARLY CHECK UPDATES FOR DEPS -#- DEPENDENCIES CHECKED: MAY 2026. -->
 
     <!-- Core Dependencies and Properties-->
-    <java.version>17</java.version>
-    <maven.compiler.release>17</maven.compiler.release>
+    <java.version>25</java.version>
+    <maven.compiler.release>${java.version}</maven.compiler.release>
 
-    <spring.boot-version>3.5.14</spring.boot-version> <!-- APR 2026 -->
+    <spring.boot-version>4.2.0</spring.boot-version>
     <!-- Our internal TAK and TAK-Cache. Used in application child module. -->
     <tak.version>4.4.1</tak.version> <!-- MAY 2026 -->
-    <takcache.version>3.0.5</takcache.version> <!-- MAY 2026 -->
-    <cxf.version>4.1.6</cxf.version> <!-- MAY 2026 - 4.1.x is aligned to Spring Boot 3, and Jakarta EE10 - 4.2.x exists but is aligned to Spring Boot 4. -->
+    <takcache.version>3.1.0-SNAPSHOT</takcache.version>
+    <cxf.version>4.2.5</cxf.version>
 
     <!-- Supporting Deps -->
     <jaxws.version>4.0.4</jaxws.version> <!-- MAR 2026 -->
-    <log4j2.version>2.25.4</log4j2.version> <!-- MAR 2026 -->
     <jakarta.activation.version>2.1.4</jakarta.activation.version> <!-- SEP 2024 -->
     <owasp-html-sanitizer.version>20240325.1</owasp-html-sanitizer.version> <!-- MAR 2024 -->
 
@@ -55,6 +54,7 @@
     <ecs-logging-java.version>1.7.0</ecs-logging-java.version> <!-- APR 2025. Latest as of APR 2026. -->
     <jacoco.plugin.version>0.8.14</jacoco.plugin.version> <!-- OCT 2025. Latest as of APR 2026. -->
     <maven.deploy.skip>true</maven.deploy.skip>
+    <argLine></argLine>
 
     <!-- Project details -->
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -63,15 +63,6 @@
 
   <dependencyManagement>
     <dependencies>
-      <!-- Override Log4j2 version to fix CVEs.
-            TODO: Remove this override once Spring Boot or Camel is in phase again. -->
-      <dependency>
-        <groupId>org.apache.logging.log4j</groupId>
-        <artifactId>log4j-bom</artifactId>
-        <version>${log4j2.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
-      </dependency>
 
       <dependency>
         <groupId>org.springframework.boot</groupId>
@@ -83,10 +74,18 @@
 
       <dependency>
         <groupId>org.apache.cxf</groupId>
-        <artifactId>cxf-bom</artifactId>
+        <artifactId>cxf-spring-boot-starter-jaxws</artifactId>
         <version>${cxf.version}</version>
-        <type>pom</type>
-        <scope>import</scope>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.cxf</groupId>
+        <artifactId>cxf-rt-features-logging</artifactId>
+        <version>${cxf.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.cxf</groupId>
+        <artifactId>cxf-rt-transports-http-jetty</artifactId>
+        <version>${cxf.version}</version>
       </dependency>
 
       <dependency>
@@ -132,9 +131,35 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>3.13.0</version>
+        <version>${maven-compiler-plugin.version}</version>
         <configuration>
-          <release>17</release>
+          <release>${maven.compiler.release}</release>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok</artifactId>
+              <version>${lombok.version}</version>
+            </path>
+          </annotationProcessorPaths>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-dependency-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>resolve-test-agent</id>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <argLine>@{argLine} -javaagent:"${org.mockito:mockito-core:jar}"</argLine>
         </configuration>
       </plugin>
     </plugins>
