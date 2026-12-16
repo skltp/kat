@@ -120,6 +120,31 @@ KAT application-specific settings — SOAP endpoint sub-paths and REST endpoints
 
 Only the list applicable to the selected mode may be non-empty.
 
+For example, expand standard authorizations only for electronic referrals using
+both versions of ProcessRequest:
+
+```yaml
+kat:
+  standardAuthorization:
+    includeAll: false
+    includeContracts:
+      - urn:riv:clinicalprocess:activity:request:ProcessRequestResponder:2
+      - urn:riv:clinicalprocess:activity:request:ProcessRequestResponder:1
+    excludeContracts: []
+```
+
+Alternatively, expand all contracts except ProcessNotification, for which
+`GetLogicalAddresseesByServiceContract` was originally intended:
+
+```yaml
+kat:
+  standardAuthorization:
+    includeAll: true
+    includeContracts: []
+    excludeContracts:
+      - urn:riv:itintegration:engagementindex:ProcessNotificationResponder:1
+```
+
 ---
 
 ## takcache

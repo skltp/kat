@@ -21,14 +21,23 @@ för angivna kontrakt. Med `true` kan `kat.standard-authorization.exclude-contra
 undanta kontrakt. Listorna är kommaseparerade kontraktsnamnrymder; endast listan
 som motsvarar det valda läget får anges. Motstridig konfiguration stoppar uppstarten.
 
+Exempel: lös bara ut standardbehörighet för elektronisk remiss, ProcessRequest
+version 1 och 2:
+
 ```properties
-# Lös bara ut standardbehörighet för dessa kontrakt
 kat.standard-authorization.include-all=false
-kat.standard-authorization.include-contracts=urn:example:contract:1,urn:example:contract:2
+kat.standard-authorization.include-contracts=urn:riv:clinicalprocess:activity:request:ProcessRequestResponder:2,urn:riv:clinicalprocess:activity:request:ProcessRequestResponder:1
 ```
 
-För att i stället lösa ut alla utom vissa kontrakt, sätt `include-all=true` och
-ange undantagen i `kat.standard-authorization.exclude-contracts`.
+Ett alternativ är att lösa ut alla kontrakt utom ProcessNotification, som
+`GetLogicalAddresseesByServiceContract` ursprungligen var avsett för:
+
+```properties
+kat.standard-authorization.include-all=true
+kat.standard-authorization.exclude-contracts=urn:riv:itintegration:engagementindex:ProcessNotificationResponder:1
+```
+
+Exemplen är alternativa konfigurationer och ska inte kombineras.
 
 Projektet består av tre delar:
 - kat-application
