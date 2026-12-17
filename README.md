@@ -50,9 +50,8 @@ Ett soapui projekt som används för att köra tester mot kat-application.
 ## Bygga projektet
 
 Projektet kräver JDK 25. Använd samma JDK för Maven och projektet i IntelliJ.
-Den här grenen använder takcache `3.1.0-SNAPSHOT` med Spring Framework 7.
-Bygg och installera först takcache-grenen `feature/spring-framework-7` lokalt med
-`mvn clean install`, eller använd ett Maven-repository där motsvarande snapshot finns.
+Projektet använder takcache `3.1.0` med Spring Framework 7, som behöver vara
+tillgänglig i ett Maven-repository.
 Bygg från projektroten med `mvn clean install`. Lomboks annoteringsprocessor är
 konfigurerad i Maven och måste även vara aktiverad vid bygge direkt i IntelliJ.
     

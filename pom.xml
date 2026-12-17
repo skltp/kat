@@ -42,7 +42,7 @@
     <spring.boot-version>4.2.0</spring.boot-version>
     <!-- Our internal TAK and TAK-Cache. Used in application child module. -->
     <tak.version>4.4.1</tak.version> <!-- MAY 2026 -->
-    <takcache.version>3.1.0-SNAPSHOT</takcache.version>
+    <takcache.version>3.1.0</takcache.version>
     <cxf.version>4.2.5</cxf.version>
 
     <!-- Supporting Deps -->
