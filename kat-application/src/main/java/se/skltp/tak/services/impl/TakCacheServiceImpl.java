@@ -6,9 +6,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import se.rivta.infrastructure.itintegration.registry.getlogicaladdresseesbyservicecontractresponder.v2.FilterType;
 import se.rivta.infrastructure.itintegration.registry.getlogicaladdresseesbyservicecontractresponder.v2.LogicalAddresseeRecordType;
+import se.skltp.tak.config.KatProperties;
 import se.skltp.tak.services.TakCacheService;
 import se.skltp.tak.vagvalsinfo.wsdl.v2.AnropsBehorighetsInfoType;
 import se.skltp.tak.vagvalsinfo.wsdl.v2.FilterInfoType;
+import se.skltp.tak.vagvalsinfo.wsdl.v2.VirtualiseringsInfoType;
 import se.skltp.takcache.TakCache;
 import se.skltp.takcache.TakCacheLog;
 import se.skltp.takcache.util.XmlGregorianCalendarUtil;
@@ -22,11 +24,13 @@ import java.util.*;
 public class TakCacheServiceImpl implements TakCacheService {
 
   private final TakCache takCache;
+  private final KatProperties katProperties;
   private TakCacheLog takCacheLog;
 
   @Autowired
-  public TakCacheServiceImpl(TakCache takCache) {
+  public TakCacheServiceImpl(TakCache takCache, KatProperties katProperties) {
     this.takCache = takCache;
+    this.katProperties = katProperties;
   }
 
   @Override
@@ -47,7 +51,7 @@ public class TakCacheServiceImpl implements TakCacheService {
     final Set<String> namespaces = new HashSet<>();
 
     for (final AnropsBehorighetsInfoType authInfo : geAnropsBehorigheter()) {
-      if (authInfo.getReceiverId().equalsIgnoreCase(logicalAddress) && isConsumerIdMatchingOrNull(authInfo, consumerId) && isValidAccordingToTime(authInfo) ) {
+      if (authInfo.getReceiverId().equalsIgnoreCase(logicalAddress) && isConsumerIdMatchingOrNull(authInfo, consumerId)) {
         namespaces.add(authInfo.getTjansteKontrakt());
       }
     }
@@ -59,20 +63,33 @@ public class TakCacheServiceImpl implements TakCacheService {
   public List<LogicalAddresseeRecordType> getLogicalAddressesByServiceContractAndConsumer(String serviceContractNS, String consumerId){
 
     Map<String, LogicalAddresseeRecordType> uniqueLogicalAddresses = new HashMap<>();
-    for (final AnropsBehorighetsInfoType authInfo : geAnropsBehorigheter()) {
-      if ( !uniqueLogicalAddresses.containsKey(authInfo.getReceiverId()) &&
-        matchNamespaceAndConsumer(authInfo, serviceContractNS, consumerId) &&
-            isValidAccordingToTime(authInfo) ) {
-
-        LogicalAddresseeRecordType logicalAddressee = new LogicalAddresseeRecordType();
-        logicalAddressee.setLogicalAddress(authInfo.getReceiverId());
-        addFilterToResponse(authInfo, logicalAddressee);
-
-        uniqueLogicalAddresses.put(authInfo.getReceiverId(), logicalAddressee);
+    geAnropsBehorigheter().forEach(behorighetsInfoType -> {
+      if (behorighetsInfoType.getTjansteKontrakt().equals(serviceContractNS) && behorighetsInfoType.getSenderId().equals(consumerId)) {
+        uniqueLogicalAddresses.put(behorighetsInfoType.getReceiverId(), buildLogicalAddresseeRecordType(behorighetsInfoType));
       }
+    });
+
+    if (uniqueLogicalAddresses.containsKey("*") && katProperties.getStandardAuthorization().isEnabledFor(serviceContractNS)) {
+      uniqueLogicalAddresses.remove("*");
+      takCache.getVagvalCache().getVirtualiseringsInfos().stream()
+              .filter(vit -> vit.getTjansteKontrakt().equals(serviceContractNS))
+              .filter(this::isValidAccordingToTime)
+              .forEach(vit -> uniqueLogicalAddresses.put(vit.getReceiverId(), buildLogicalAddresseeRecordType(vit.getReceiverId())));
     }
 
     return new ArrayList<>(uniqueLogicalAddresses.values());
+  }
+
+  private LogicalAddresseeRecordType buildLogicalAddresseeRecordType(AnropsBehorighetsInfoType behorighetsInfoType) {
+    var lart = buildLogicalAddresseeRecordType(behorighetsInfoType.getReceiverId());
+    addFilterToResponse(behorighetsInfoType, lart);
+    return lart;
+  }
+
+  private LogicalAddresseeRecordType buildLogicalAddresseeRecordType(String receiverId) {
+    var lart = new LogicalAddresseeRecordType();
+    lart.setLogicalAddress(receiverId);
+    return lart;
   }
 
   @Override
@@ -85,9 +102,11 @@ public class TakCacheServiceImpl implements TakCacheService {
     return takCacheLog;
   }
 
-  public List<AnropsBehorighetsInfoType> geAnropsBehorigheter(){
-    return takCache.getBehorigeterCache().getAnropsBehorighetsInfos();
-  }
+  public List<AnropsBehorighetsInfoType> geAnropsBehorigheter() {
+  return takCache.getBehorigeterCache().getAnropsBehorighetsInfos().stream()
+      .filter(this::isValidAccordingToTime)
+      .toList();
+}
 
   private void addFilterToResponse(AnropsBehorighetsInfoType authInfo,
       LogicalAddresseeRecordType logicalAddressee) {
@@ -110,15 +129,15 @@ public class TakCacheServiceImpl implements TakCacheService {
     return consumerHsaId==null || authInfo.getSenderId().equalsIgnoreCase(consumerHsaId);
   }
 
-  private boolean matchNamespaceAndConsumer(AnropsBehorighetsInfoType authInfo, String namespace, String consumerId) {
-    // Intentionally case-sensitive to preserve historical and contract-driven matching semantics.
-    return authInfo.getSenderId().equals(consumerId) && authInfo.getTjansteKontrakt().equals(namespace);
-  }
-
   private boolean isValidAccordingToTime(AnropsBehorighetsInfoType authInfo) {
     XMLGregorianCalendar requestTime = XmlGregorianCalendarUtil.getNowAsXMLGregorianCalendar();
     return requestTime.compare(authInfo.getFromTidpunkt()) != DatatypeConstants.LESSER
         && requestTime.compare(authInfo.getTomTidpunkt()) != DatatypeConstants.GREATER;
+  }
+  private boolean isValidAccordingToTime(VirtualiseringsInfoType virtualiseringsInfoType) {
+    XMLGregorianCalendar requestTime = XmlGregorianCalendarUtil.getNowAsXMLGregorianCalendar();
+    return requestTime.compare(virtualiseringsInfoType.getFromTidpunkt()) != DatatypeConstants.LESSER
+            && requestTime.compare(virtualiseringsInfoType.getTomTidpunkt()) != DatatypeConstants.GREATER;
   }
 
 }

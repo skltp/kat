@@ -38,6 +38,14 @@ data:
   # KAT - Path to REST resetcache service
   KAT_RESETCACHE_PATH: "{{ .Values.kat.resetcachePath }}"
 
+  KAT_STANDARDAUTHORIZATION_INCLUDEALL: {{ .Values.kat.standardAuthorization.includeAll | quote }}
+  {{- if .Values.kat.standardAuthorization.includeContracts }}
+  KAT_STANDARDAUTHORIZATION_INCLUDECONTRACTS: {{ .Values.kat.standardAuthorization.includeContracts | join "," | quote }}
+  {{- end }}
+  {{- if .Values.kat.standardAuthorization.excludeContracts }}
+  KAT_STANDARDAUTHORIZATION_EXCLUDECONTRACTS: {{ .Values.kat.standardAuthorization.excludeContracts | join "," | quote }}
+  {{- end }}
+
   # TAK configuration
   TAKCACHE_USE_BEHORIGHET_CACHE: "{{ .Values.takcache.useBehorighetCache }}"
   TAKCACHE_USE_VAGVAL_CACHE: "{{ .Values.takcache.useVagvalCache }}"
